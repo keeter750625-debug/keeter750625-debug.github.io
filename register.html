@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tesla partner registration</title>
+<body style="font-family:sans-serif;max-width:480px;margin:40px auto;padding:0 16px">
+<h2>Tesla partner registration</h2>
+<p>Client ID와 Client Secret을 입력하면 이 브라우저에서 테슬라로 직접 전송해 도메인을 등록합니다. 값은 저장되지 않습니다.</p>
+<label>Client ID<br><input id="cid" style="width:100%;padding:10px"></label><br><br>
+<label>Client Secret<br><input id="sec" type="password" style="width:100%;padding:10px"></label><br><br>
+<button id="go" style="padding:12px 20px">등록하기</button>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script>
+document.getElementById('go').onclick = async () => {
+  const out = document.getElementById('out');
+  out.textContent = '처리 중...';
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: document.getElementById('cid').value.trim(),
+      client_secret: document.getElementById('sec').value.trim(),
+      scope: 'openid vehicle_device_data',
+      audience: 'https://fleet-api.prd.na.vn.cloud.tesla.com'
+    });
+    const t = await fetch('https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body
+    });
+    const tj = await t.json();
+    if (!t.ok) { out.textContent = '토큰 발급 실패: ' + JSON.stringify(tj); return; }
+    const r = await fetch('https://fleet-api.prd.na.vn.cloud.tesla.com/api/1/partner_accounts', {
+      method: 'POST',
+      headers: {'Authorization': 'Bearer ' + tj.access_token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({domain: 'keeter750625-debug.github.io'})
+    });
+    const rj = await r.json().catch(() => ({}));
+    out.textContent = r.ok ? '등록 성공! 이 화면을 캡처해서 보내주세요.' : '등록 실패: ' + JSON.stringify(rj);
+  } catch (e) {
+    out.textContent = '오류: ' + e.message;
+  }
+};
+</script>
+</body>
